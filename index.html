@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Análisis Vida + Salud</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Instrument+Sans:wght@400;500;600&display=swap">
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+<style>
+:root{--bg:#f4f1ea;--card:#fffdf9;--ink:#17201f;--mut:#5c6765;--line:#17201f18;--acc:#00707c;--acc2:#c4532d;--side:#10282b;--ease:cubic-bezier(.16,1,.3,1)}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Instrument Sans",system-ui,sans-serif;display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+h1,h2,h3,.big{font-family:Fraunces,Georgia,serif;font-weight:600;letter-spacing:-.02em;line-height:1.1}
+aside{background:var(--side);color:#e8efec;padding:28px 16px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:2px;overflow:auto}
+aside .brand{font:600 26px/1 Fraunces,serif;padding:0 12px}
+aside small{color:#9fb7b5;padding:4px 12px 20px;display:block}
+nav{display:flex;flex-direction:column;gap:2px;flex:1}
+nav button{all:unset;cursor:pointer;padding:9px 12px;border-radius:8px;color:#c3d4d2;transition:background .25s var(--ease)}
+nav button:hover{background:#ffffff10}
+nav button[aria-current]{background:var(--bg);color:var(--ink);font-weight:600}
+button:focus-visible,nav button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--acc2);outline-offset:1px}
+.btn{font:500 13px "Instrument Sans",sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 14px;cursor:pointer}
+.btn:hover{border-color:var(--acc)}
+.btn.p{background:var(--acc);color:#fff;border-color:var(--acc)}
+aside .btn{background:transparent;color:#e8efec;border-color:#ffffff30;margin-top:6px}
+aside .btn.p{background:var(--acc2);border-color:var(--acc2)}
+main{padding:36px clamp(16px,4vw,52px) 80px}
+section{display:none}
+section.on{display:block;animation:in .5s var(--ease)}
+@keyframes in{from{opacity:0;transform:translateY(12px)}}
+h1{font-size:clamp(2rem,4vw,3.4rem);margin-bottom:6px}
+h2{font-size:1.35rem;margin-bottom:14px}
+.sub{color:var(--mut);margin-bottom:28px;max-width:70ch}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:16px;min-width:0}
+.grid>.card{margin:0}
+.kpis{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));margin-bottom:16px}
+.kpi{background:var(--card);padding:20px}
+.kpi span{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--mut)}
+.kpi .big{display:block;font-size:1.9rem;margin-top:8px;font-variant-numeric:tabular-nums}
+.kpi.hero{background:var(--side);color:#fff}.kpi.hero span{color:#9fb7b5}
+.scroll{overflow:auto;max-height:520px}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);font-weight:600;position:sticky;top:0;background:var(--card)}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.r,th.r{text-align:right;white-space:nowrap}
+tr.t td{font-weight:600;border-top:2px solid var(--ink)}
+tr.h td{font-weight:600;background:#00707c0d}
+.neg{color:#a8321a}
+input,select,textarea{font:inherit;color:inherit;background:#00707c0a;border:1px solid transparent;border-bottom-color:#00707c55;border-radius:6px;padding:5px 8px;width:100%;min-width:0}
+input.r{text-align:right}
+td input{min-width:84px}td input[data-p^="pyg."]{min-width:64px}
+td input.w{min-width:240px}
+.fields{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+label{display:block;font-size:12px;color:var(--mut)}label>*{margin-top:4px;color:var(--ink);font-size:15px}
+.bar{display:grid;grid-template-columns:minmax(90px,34%) 1fr auto;gap:10px;align-items:center;margin:7px 0;font-size:13px}
+.bar i{display:block;height:12px;border-radius:3px;background:var(--acc);transition:width .5s var(--ease)}
+.bar div{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.tools input[type=search]{max-width:260px}
+.note{border-left:3px solid var(--acc2);padding:2px 12px;color:var(--mut);font-size:13px;margin:10px 0}
+.x{all:unset;cursor:pointer;color:var(--mut);padding:0 8px}.x:hover{color:var(--acc2)}
+summary{cursor:pointer;font-weight:600}
+@media(max-width:820px){body{display:block}aside{position:static;height:auto}nav{flex-direction:row;flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{@page{size:A4 landscape;margin:10mm}body{display:block;background:#fff;font-size:11px}aside,.tools,.x,[data-grid=vida],[data-grid=salud]{display:none!important}main{padding:0}section{display:block!important;break-before:page}section#s0{break-before:auto}.scroll{max-height:none;overflow:visible}.card{break-inside:auto;border:0;padding:8px 0}input,select,textarea{border:0;background:none;padding:0;appearance:none}td input,td input.w{min-width:0}table{font-size:9px}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand">Vida + Salud</div>
+  <small id="side-client"></small>
+  <nav id="nav" aria-label="Secciones"></nav>
+  <button class="btn p" id="xlsx">Exportar a Excel</button>
+  <button class="btn" id="pdf">Exportar PDF / Imprimir</button>
+  <button class="btn" id="save">Guardar copia (.json)</button>
+  <button class="btn" id="load">Abrir copia (.json)</button>
+  <button class="btn" id="reset">Borrar datos</button>
+  <input type="file" id="file" accept=".json" hidden>
+  <small id="status" role="status"></small>
+</aside>
+<main id="main"></main>
+<script id="data" type="application/json">{"state": {"cliente": {"nombre": "", "nit": "", "compania": "", "actividad": "", "intermediario": "", "vigencia": "", "negocio": "", "tecnico": "", "nPlanes": 0, "planes": ["", "", ""]}, "corte": "", "lr": 0.95, "inflSin": 1, "ef": 0.6, "usuariosSin": 0, "periodo": "", "notas": "", "hideYears": [], "prima": {"medioBase": 0, "medioDesc": 0, "fm": [1, 1, 1], "mayorBase": 0, "mayorFactor": 1, "fa": [1, 1, 1, 1, 1]}, "pyg": {"tasa": 0, "vAdm": 0, "sAdm": 0, "uAdm": 0, "vIbnr": 0, "sIbnr": 0, "vCom": 0, "sCom": 0, "uCom": 0, "uComVal": 0, "vPyp": 0, "sPyp": 0, "uPyp": 0}, "vida": [], "salud": [], "sv": [], "sin": {"garantia": [], "subgarantia": [], "beneficiario": [], "diagnostico": [], "casos": []}}, "lists": {"negocio": [], "tecnico": [], "compania": [], "intermediario": [], "plan": []}}</script>
+<script>
+// Cálculos puros: replican las fórmulas del Excel.
+const num = x => Number(x) || 0;
+const sum = (a, f = x => x) => a.reduce((t, x) => t + num(f(x)), 0);
+const div = (a, b) => b ? a / b : 0;
+
+function age(dob, cut) {
+  if (!/^\d{4}-\d\d-\d\d$/.test(dob) || !cut) return null;
+  return Number(cut.slice(0, 4)) - Number(dob.slice(0, 4)) - (cut.slice(5) < dob.slice(5) ? 1 : 0);
+}
+
+const VIDA_BANDS = [['<20', 0], ['20-29', 20], ['30-39', 30], ['40-49', 40], ['50-59', 50], ['>60', 60]];
+const SALUD_BANDS = [['0-14', 0], ['15-29', 15], ['30-44', 30], ['45-59', 45], ['60-74', 60], ['75-89', 75]];
+const bandOf = (bands, a) => bands.reduce((i, b, j) => a >= b[1] ? j : i, 0);
+const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+
+function compute(S) {
+  const R = {};
+  // Grupo asegurado VIDA
+  const vida = S.vida.map(r => ({ ...r, a: age(r.nac, S.corte) })).filter(r => r.a !== null);
+  const ages = sum(vida, r => r.a);
+  const vrow = (label, g) => ({
+    label, n: g.length, pct: div(g.length, vida.length), pctEdad: div(sum(g, r => r.a), ages),
+    total: sum(g, r => r.ren), prom: div(sum(g, r => r.ren), g.length), max: g.reduce((m, r) => Math.max(m, num(r.ren)), 0)
+  });
+  R.vida = VIDA_BANDS.map((b, i) => vrow(b[0], vida.filter(r => bandOf(VIDA_BANDS, r.a) === i)));
+  R.vidaT = vrow('Total general', vida);
+  R.sinFechaVida = S.vida.length - vida.length;
+
+  // Grupo asegurado SALUD y primas
+  const salud = S.salud.map(r => ({ ...r, a: age(r.nac, S.corte) })).filter(r => r.a !== null);
+  R.sinFechaSalud = S.salud.length - salud.length;
+  const P = S.prima;
+  const medio = [num(P.medioBase) * (1 - num(P.medioDesc))];
+  medio[1] = medio[0] * num(P.fm[0]);
+  medio[2] = medio[1] * num(P.fm[1]);
+  medio[3] = medio[2] * num(P.fm[2]);
+  medio[4] = num(P.mayorBase) * num(P.mayorFactor);
+  medio[5] = medio[4];
+  const alto = [medio[0] * num(P.fa[0])];
+  for (let i = 1; i < 4; i++) alto[i] = alto[i - 1] * num(P.fa[i]);
+  alto[4] = medio[5] * num(P.fa[4]);
+  const edades = sum(salud, r => r.a);
+  const plan = (name, prices) => {
+    const g = salud.filter(r => r.plan === name);
+    const rows = SALUD_BANDS.slice(0, prices.length).map((b, i) => {
+      // el plan alto no tiene banda 75-89: se acumula en 60-74
+      const n = g.filter(r => Math.min(bandOf(SALUD_BANDS, r.a), prices.length - 1) === i).length;
+      const gb = g.filter(r => Math.min(bandOf(SALUD_BANDS, r.a), prices.length - 1) === i);
+      return { label: b[0], n, pct: div(n, salud.length), pctEdad: div(sum(gb, r => r.a), edades), mensual: prices[i], anual: prices[i] * n * 12 };
+    });
+    return { name, rows, n: g.length, pct: div(g.length, salud.length), pctEdad: div(sum(g, r => r.a), edades), anual: sum(rows, r => r.anual) };
+  };
+  R.planes = [plan('PLAN ALTO', alto), plan('PLAN MEDIO', medio)];
+  R.saludN = salud.length;
+  R.sinPlan = salud.length - sum(R.planes, p => p.n);
+  R.primaSalud = sum(R.planes, p => p.anual);
+
+  // Siniestralidad salud
+  R.pagadoSalud = sum(S.sin.garantia, r => r.pagado);
+  R.numSin = sum(S.sin.garantia, r => r.n);
+
+  // Loss ratio
+  const lr = num(S.lr), n = R.saludN;
+  R.lr = {
+    sin: R.pagadoSalud, req: div(R.pagadoSalud, lr), reqUsr: div(div(R.pagadoSalud, lr), n),
+    prima: R.primaSalud, primaUsr: div(R.primaSalud, n), sinProy: R.pagadoSalud * num(S.inflSin),
+    delta: R.pagadoSalud ? R.primaSalud / R.pagadoSalud - 1 : 0, proy6: R.pagadoSalud * 1.06
+  };
+
+  // Siniestralidad vida: vigencias de junio a mayo
+  const sv = S.sv.filter(r => /^\d{4}-\d\d/.test(r.fecha));
+  const vig = r => { const y = +r.fecha.slice(0, 4); return +r.fecha.slice(5, 7) >= 6 ? y : y - 1; };
+  const years = sv.map(vig);
+  R.vig = [];
+  if (years.length) for (let y = Math.min(...years); y <= Math.max(...years); y++)
+    R.vig.push({ label: `${y}-${y + 1}`, v: sum(sv.filter(r => vig(r) === y), r => r.valor) });
+  R.vigTotal = sum(R.vig, x => x.v);
+  const last = R.vig.at(-1)?.v || 0, prev = R.vig.at(-2)?.v || 0;
+  R.ibnr = div(last, num(S.ef)) - last;
+  R.promVig = (R.ibnr + prev) / 2;
+
+  // PyG
+  const g = S.pyg, v = {}, s = {}, u = {};
+  v.va = R.vidaT.total; v.usr = R.vidaT.n; s.usr = R.saludN; u.usr = v.usr + s.usr;
+  v.primas = v.va * num(g.tasa) / 1000; s.primas = R.primaSalud; u.primas = v.primas + s.primas;
+  v.sin = R.promVig; s.sin = R.lr.sinProy; u.sin = v.sin + s.sin;
+  v.admP = num(g.vAdm); s.admP = num(g.sAdm); u.admP = num(g.uAdm);
+  v.adm = v.primas * v.admP; s.adm = s.primas * s.admP; u.adm = u.admP * u.primas;
+  v.ibnrP = num(g.vIbnr); s.ibnrP = num(g.sIbnr);
+  v.ibnr = v.sin * v.ibnrP; s.ibnr = s.sin * s.ibnrP; u.ibnr = v.ibnr; u.ibnrP = div(u.ibnr, u.primas);
+  v.comP = num(g.vCom); s.comP = num(g.sCom); u.comP = num(g.uCom);
+  v.com = v.primas * v.comP; s.com = s.primas * s.comP; u.com = num(g.uComVal);
+  v.pyp = num(g.vPyp); v.pypP = div(v.pyp, v.primas); s.pypP = num(g.sPyp); s.pyp = 0;
+  u.pyp = num(g.uPyp); u.pypP = div(u.pyp, u.primas);
+  v.gasP = v.admP; v.gas = v.primas * v.gasP;
+  s.gasP = s.admP + s.comP + s.pypP; s.gas = s.primas * s.gasP;
+  u.gas = u.adm; u.gasP = div(u.gas, u.primas);
+  v.tsin = v.ibnr + v.sin + v.pyp; s.tsin = s.ibnr + s.sin + s.pyp; u.tsin = u.ibnr + u.sin + u.pyp;
+  for (const c of [v, s, u]) c.tsinP = div(c.tsin, c.primas);
+  v.ic = v.tsinP + v.gasP; s.ic = s.tsinP + s.gasP; u.ic = u.tsinP + u.gasP;
+  v.res = v.primas * (1 - v.ic); s.res = s.primas * (1 - s.ic); u.res = u.primas - u.sin - u.gas;
+  R.pyg = { v, s, u };
+  return R;
+}
+
+</script>
+<script>
+const SEED = JSON.parse(document.getElementById('data').textContent);
+const KEY = 'analisis-vida-salud-v1';
+const clone = o => JSON.parse(JSON.stringify(o));
+const $ = s => document.querySelector(s);
+SEED.state.corte = new Date().toLocaleDateString('sv');
+let S = clone(SEED.state), R;
+try { const j = JSON.parse(localStorage.getItem(KEY)); if (j?.pyg) S = j; } catch {}
+
+const esc = x => String(x ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const nf = d => new Intl.NumberFormat('es-CO', { maximumFractionDigits: d, minimumFractionDigits: d });
+const n0 = nf(0), n2 = nf(2);
+const money = x => `<span class="${x < 0 ? 'neg' : ''}">${n0.format(x)}</span>`;
+const pc = (x, d = 1) => nf(d).format(x * 100) + '%';
+const get = p => p.split('.').reduce((o, k) => o[k], S);
+const set = (p, v) => { const k = p.split('.'), last = k.pop(); k.reduce((o, i) => o[i], S)[last] = v; };
+
+// kind: t texto, n número, p porcentaje (se guarda como fracción), d fecha
+const shown = (v, kind) => v === '' || v == null ? '' : kind === 'p' ? String(+(v * 100).toFixed(4)).replace('.', ',') : kind === 'n' ? Number(v).toLocaleString('es-CO', { maximumFractionDigits: 4 }) : v;
+function parse(text, kind) {
+  if (kind !== 'n' && kind !== 'p') return text;
+  const t = text.trim().replace(/[$\s%]/g, '').replace(/\./g, '').replace(',', '.');
+  if (t === '') return 0;
+  if (!Number.isFinite(+t)) return null;
+  return kind === 'p' ? +t / 100 : +t;
+}
+const inp = (path, kind = 't', extra = '', label = path) =>
+  `<input data-p="${path}" data-k="${kind}" aria-label="${esc(label)}" type="${kind === 'd' ? 'date' : 'text'}" ${kind === 'n' || kind === 'p' ? 'inputmode="decimal" class="r"' : ''} value="${esc(shown(get(path), kind))}" ${extra}>`;
+const field = (label, path, kind, extra) => `<label>${label}${inp(path, kind, extra, label)}</label>`;
+
+const table = (head, rows) => `<div class="scroll"><table><thead><tr>${head.map(h => `<th class="${h[0] === '>' ? 'r' : ''}">${h.replace(/^>/, '')}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
+const tr = (cells, cls = '') => `<tr class="${cls}">${cells.map((c, i) => `<td class="${i ? 'r' : ''}">${c}</td>`).join('')}</tr>`;
+const bars = (items, fmt = n0.format) => { const m = Math.max(1, ...items.map(i => Math.abs(i[1]))); return items.map(([l, v]) => `<div class="bar"><div title="${esc(l)}">${esc(l)}</div><span><i style="width:${Math.abs(v) / m * 100}%${v < 0 ? ';background:var(--acc2)' : ''}"></i></span><b>${fmt(v)}</b></div>`).join(''); };
+const kpi = (l, v, cls = '') => `<div class="kpi ${cls}"><span>${l}</span><b class="big">${v}</b></div>`;
+const card = (title, body) => `<div class="card"><h2>${title}</h2>${body}</div>`;
+const live = id => `<div data-live="${id}"></div>`;
+
+// ---------- bloques calculados ----------
+const LIVE = {
+  resumen() {
+    const { v, s, u } = R.pyg;
+    return `<div class="kpis">${kpi('Resultado unificado', n0.format(u.res), 'hero')}${kpi('Índice combinado', pc(u.ic, 2))}${kpi('Primas 12 meses', n0.format(u.primas))}${kpi('Siniestros 12 meses', n0.format(u.sin))}</div>
+    <div class="kpis">${kpi('Asegurados vida', n0.format(v.usr))}${kpi('Asegurados salud', n0.format(s.usr))}${kpi('Valor asegurado total', n0.format(v.va))}${kpi('Siniestralidad salud pagada', n0.format(R.pagadoSalud))}</div>
+    <div class="grid">${card('Índice combinado', bars([['Vida', v.ic], ['Salud', s.ic], ['Unificado', u.ic]], x => pc(x, 2)))}
+    ${card('Resultado por ramo', bars([['Vida', v.res], ['Salud', s.res], ['Unificado', u.res]]))}
+    ${card('Asegurados vida por edad', bars(R.vida.map(r => [r.label, r.n])))}
+    ${card('Asegurados salud por edad', bars(SALUD_BANDS.map((b, i) => [b[0], sum(R.planes, p => p.rows[i]?.n || 0)])))}</div>`;
+  },
+  vida() {
+    const row = (r, c) => tr([r.label, n0.format(r.n), pc(r.pct), pc(r.pctEdad), money(r.total), money(r.prom), money(r.max)], c);
+    return table(['Rango etario', '>Asegurados', '>% usuarios', '>% como en Excel*', '>Total valor asegurado', '>Promedio', '>Máximo'], R.vida.map(r => row(r)).join('') + row(R.vidaT, 't'))
+      + `<p class="note">* La tabla dinámica del Excel titula «participación de usuario» pero calcula el % sobre la suma de edades. Se muestran ambos.${R.sinFechaVida ? ` <b>${R.sinFechaVida} registro(s) sin fecha válida no se cuentan.</b>` : ''}</p>`
+      + `<div class="grid">${card('Valor asegurado por edad', bars(R.vida.map(r => [r.label, r.total])))}${card('Asegurados por edad', bars(R.vida.map(r => [r.label, r.n])))}</div>`;
+  },
+  salud() {
+    const rows = R.planes.map(p => tr([p.name, n0.format(p.n), pc(p.pct), '', money(p.anual)], 'h') + p.rows.map(r => tr([r.label, n0.format(r.n), pc(r.pct), money(r.mensual), money(r.anual)])).join('')).join('');
+    const l = R.lr;
+    return table(['Rango etario salud', '>Asegurados', '>Participación', '>Prima mensual por asegurado', '>Prima anual grupo'], rows + tr(['Total general · prima anual', n0.format(R.saludN), pc(1), '', money(R.primaSalud)], 't'))
+      + (R.sinPlan || R.sinFechaSalud ? `<p class="note"><b>Fuera del cálculo: ${R.sinPlan} sin plan reconocido, ${R.sinFechaSalud} sin fecha válida.</b></p>` : '')
+      + `<h2 style="margin-top:24px">Análisis Loss Ratio ${pc(S.lr, 0)}</h2>` + table(['Concepto', '>Total anual', '>Por usuario año', '>Por usuario mes'],
+        tr(['Siniestros pagados', money(l.sin), money(div(l.sin, R.saludN)), money(div(l.sin, R.saludN) / 12)])
+        + tr(['Prima requerida (siniestros / LR)', money(l.req), money(l.reqUsr), money(l.reqUsr / 12)])
+        + tr(['Prima propuesta', money(l.prima), money(l.primaUsr), money(l.primaUsr / 12)])
+        + tr(['Siniestros proyectados PyG', money(l.sinProy), '', ''])
+        + tr(['Prima propuesta vs. siniestros', pc(l.delta, 2), '', ''])
+        + tr(['Índice combinado salud (PyG)', pc(R.pyg.s.ic, 2), '', '']));
+  },
+  pyg() {
+    const { v, s, u } = R.pyg;
+    const I = (k, kind = 'p') => inp('pyg.' + k, kind, '', k);
+    const m = money, p = x => pc(x, 2);
+    // el DOM de los inputs se conserva al repintar (ver paint)
+    const rows = [
+      ['Valor asegurado total', '', m(v.va), '', '', '', ''],
+      ['Número de usuarios', '', n0.format(v.usr), '', n0.format(s.usr), '', n0.format(u.usr)],
+      ['Primas 12 meses', '', m(v.primas), '', m(s.primas), '', m(u.primas)],
+      ['Siniestros 12 meses', '', m(v.sin), '', m(s.sin), '', m(u.sin)],
+      ['Gastos admón. (%)', I('vAdm'), m(v.adm), I('sAdm'), m(s.adm), I('uAdm'), m(u.adm)],
+      ['IBNR (%)', I('vIbnr'), m(v.ibnr), I('sIbnr'), m(s.ibnr), p(u.ibnrP), m(u.ibnr)],
+      ['Comisión (%)', I('vCom'), m(v.com), I('sCom'), m(s.com), I('uCom'), I('uComVal', 'n')],
+      ['Charlas PyP', p(v.pypP), I('vPyp', 'n'), I('sPyp'), '', p(u.pypP), I('uPyp', 'n')],
+      ['Total gastos', p(v.gasP), m(v.gas), p(s.gasP), m(s.gas), p(u.gasP), m(u.gas)],
+      ['Total siniestralidad 12 meses', p(v.tsinP), m(v.tsin), p(s.tsinP), m(s.tsin), p(u.tsinP), m(u.tsin)],
+      ['<b>Índice combinado</b>', `<b>${p(v.ic)}</b>`, '', `<b>${p(s.ic)}</b>`, '', '', `<b>${p(u.ic)}</b>`],
+    ].map(r => tr(r)).join('');
+    return table(['Dato', '>Vida %', '>Vida valores', '>Salud %', '>Salud valores', '>Unificado %', '>Unificado valores'], rows + tr(['Resultado', '', m(v.res), '', m(s.res), '', m(u.res)], 't'));
+  },
+  sinSalud() {
+    const tot = R.pagadoSalud, users = num(S.usuariosSin);
+    return `<div class="kpis">${kpi('Total pagado', n0.format(tot), 'hero')}${kpi('Pagado × 1,06', n0.format(R.lr.proy6))}${kpi('Pagado / LR', n0.format(R.lr.req))}${kpi('Nº siniestros', n0.format(R.numSin))}</div>
+    <div class="grid">${card('Pagado por garantía', bars(S.sin.garantia.map(r => [r.nombre, num(r.pagado)])))}
+    ${card('Frecuencia por usuario', table(['Garantía', '>Nº siniestros', '>Frecuencia'], S.sin.garantia.map(r => tr([esc(r.nombre), n0.format(r.n), n2.format(div(num(r.n), users))])).join('')))}</div>`;
+  },
+  sinVida() {
+    const sv = S.sv.filter(r => /^\d{4}-\d\d/.test(r.fecha) && !S.hideYears.includes(r.fecha.slice(0, 4)));
+    const group = (a, key) => Object.entries(a.reduce((o, r) => ((o[key(r)] ||= []).push(r), o), {})).sort(([x], [y]) => x.localeCompare(y));
+    const line = (l, a, c) => tr([l, money(sum(a, r => r.valor)), money(div(sum(a, r => r.valor), a.length)), a.length], c);
+    const pivot = detail => group(sv, r => r.fecha.slice(0, 4)).map(([y, a]) => line(y, a, 'h') + group(a, r => r.fecha.slice(5, 7)).map(([mm, b]) =>
+      line('&emsp;' + MESES[mm - 1], b) + (detail ? group(b, r => r.garantia).map(([g, c]) => line('&emsp;&emsp;' + esc(g), c)).join('') : '')).join('')).join('') + line('Total general', sv, 't');
+    const head = ['Año / mes', '>Total incurrido', '>Promedio incurrido', '>Casos'];
+    return `<div class="grid">${card('Valor pagado por vigencia', table(['Vigencia (jun–may)', '>Valor pagado'], R.vig.map(x => tr([x.label, money(x.v)])).join('') + tr(['Total', money(R.vigTotal)], 't') + tr([`IBNR última vigencia (EF ${pc(S.ef, 0)} faltante)`, money(R.ibnr)]) + tr(['Promedio (IBNR y vigencia anterior)', money(R.promVig)], 'h')) + `<p class="note">El Excel rotula este valor «promedio 3 vigencias», pero promedia solo estas dos cifras. Se respeta la fórmula original: es el siniestro de vida que usa el PyG.</p>`)}
+    ${card('Incurrido por vigencia', bars(R.vig.map(x => [x.label, x.v])))}
+    ${card('Incurrido por año y mes', table(head, pivot(false)))}
+    ${card('Detalle por garantía', table(head, pivot(true)))}</div>`;
+  },
+  saludPivot() {
+    return table(['Plan / rango', '>% usuarios', '>% como en Excel (sobre edades)', '>Nº asegurados'], R.planes.map(p => tr([p.name, pc(p.pct, 2), pc(p.pctEdad, 2), p.n], 'h') + p.rows.map(r => tr(['&emsp;' + r.label, pc(r.pct, 2), pc(r.pctEdad, 2), r.n])).join('')).join(''));
+  },
+};
+const sinTable = k => () => {
+  const tot = sum(S.sin[k], r => r.pagado);
+  return `<p class="note">Total pagado ${n0.format(tot)} · ${n0.format(sum(S.sin[k], r => r.n))} siniestros</p>${bars(S.sin[k].slice().sort((a, b) => b.pagado - a.pagado).slice(0, 7).map(r => [r.nombre, num(r.pagado)]))}`;
+};
+
+// ---------- tablas editables ----------
+const GRIDS = {
+  vida: { path: 'vida', cols: [['filial', 'Filial'], ['poliza', 'Póliza'], ['nac', 'Nacimiento', 'd'], ['_edad', 'Edad'], ['plan', 'Plan'], ['genero', 'Género'], ['act', 'V. asegurado actual', 'n'], ['ren', 'V. asegurado renovación', 'n']] },
+  salud: { path: 'salud', cols: [['filial', 'Filial'], ['poliza', 'Póliza'], ['plan', 'Plan'], ['no', 'No.', 'n'], ['nac', 'Nacimiento', 'd'], ['_edad', 'Edad'], ['civil', 'Estado civil'], ['par', 'Parentesco'], ['eps', 'EPS'], ['extra', 'Extraprima', 'p']] },
+  sv: { path: 'sv', cols: [['ref', 'Ref. siniestro'], ['poliza', 'Póliza'], ['ramo', 'Ramo'], ['agente', 'Tomador'], ['valor', 'Incurrido', 'n'], ['fecha', 'Fecha siniestro', 'd'], ['garantia', 'Garantía'], ['estado', 'Estado']] },
+  casos: { path: 'sin.casos', cols: [['codigo', 'Código'], ['edad', 'Edad', 'n'], ['genero', 'Género'], ['par', 'Parentesco'], ['dx', 'Sistema DX'], ['benef', 'Beneficiario del pago'], ['pagado', 'Pagado', 'n']] },
+};
+for (const [k, label] of [['garantia', 'Garantía agrupada'], ['subgarantia', 'Subgarantía'], ['beneficiario', 'Beneficiario del pago'], ['diagnostico', 'Sistema DX']]) {
+  GRIDS[k] = { path: 'sin.' + k, cols: [['nombre', label], ['pagado', 'Pagado', 'n'], ['n', '# siniestros', 'n'], ['aseg', '# asegurados', 'n'], ['_part', 'Part. pagado']] };
+  LIVE[k] = sinTable(k);
+}
+const PAGE = 100, view = {};
+function drawGrid(id) {
+  const g = GRIDS[id], data = get(g.path), st = view[id] ||= { q: '', page: 0 };
+  const q = st.q.toLowerCase();
+  const idx = data.map((_, i) => i).filter(i => !q || Object.values(data[i]).join(' ').toLowerCase().includes(q));
+  const pages = Math.max(1, Math.ceil(idx.length / PAGE));
+  st.page = Math.min(st.page, pages - 1);
+  const rows = idx.slice(st.page * PAGE, (st.page + 1) * PAGE).map(i => `<tr>${g.cols.map(([k, label, kind = 't']) => k[0] === '_'
+    ? `<td class="r" data-c="${k}" data-g="${id}" data-i="${i}"></td>`
+    : `<td>${inp(`${g.path}.${i}.${k}`, kind, ['nombre', 'dx', 'benef', 'agente', 'garantia'].includes(k) ? 'class="w"' : '', `${label} fila ${i + 1}`)}</td>`).join('')}<td><button class="x" data-del="${id}" data-i="${i}" aria-label="Eliminar fila ${i + 1}">✕</button></td></tr>`).join('');
+  $(`[data-grid="${id}"] .body`).innerHTML = table([...g.cols.map(c => c[1]), ''], rows)
+    + `<div class="tools" style="margin:10px 0 0"><span>${n0.format(idx.length)} de ${n0.format(data.length)} filas · página ${st.page + 1}/${pages}</span><button class="btn" data-page="${id}" data-d="-1">Anterior</button><button class="btn" data-page="${id}" data-d="1">Siguiente</button></div>`;
+  cells();
+}
+const gridBox = (id, title) => `<div class="card" data-grid="${id}"><h2>${title}</h2><div class="tools"><input type="search" data-q="${id}" placeholder="Buscar…" aria-label="Buscar en ${title}"><button class="btn" data-add="${id}">+ Agregar fila</button></div><div class="body"></div></div>`;
+function cells() {
+  const tot = {};
+  document.querySelectorAll('[data-c]').forEach(td => {
+    const g = GRIDS[td.dataset.g], r = get(g.path)[td.dataset.i];
+    if (td.dataset.c === '_edad') td.textContent = age(r.nac, S.corte) ?? '—';
+    else td.textContent = pc(div(num(r.pagado), tot[g.path] ??= sum(get(g.path), x => x.pagado)), 2);
+  });
+}
+
+// ---------- secciones ----------
+const select = (label, path, list) => `<label>${label}<input data-p="${path}" data-k="t" list="${list}" value="${esc(get(path))}"></label>`;
+const SECTIONS = [
+  ['Resumen', () => `<h1>Panorama de la propuesta</h1><p class="sub">Use «Abrir copia (.json)» para cargar un análisis. Los datos no salen de su equipo. Los cambios quedan guardados en este navegador.</p>${live('resumen')}`],
+  ['Cliente y planes', () => `<h1>Cliente y planes</h1><p class="sub">Datos generales de la cotización.</p>${card('Cliente', `<div class="fields">${field('Nombre cliente', 'cliente.nombre')}${field('NIT cliente', 'cliente.nit')}${select('Compañía actual', 'cliente.compania', 'l-compania')}${field('Actividad económica', 'cliente.actividad')}${select('Intermediario', 'cliente.intermediario', 'l-intermediario')}${field('Vigencia', 'cliente.vigencia', 'd')}${select('Tipo de negocio', 'cliente.negocio', 'l-negocio')}${select('Técnico delegado', 'cliente.tecnico', 'l-tecnico')}${field('Fecha de corte para edades', 'corte', 'd')}</div>`)}
+    ${card('Planes a cotizar', `<div class="fields">${field('Nº de planes', 'cliente.nPlanes', 'n')}${select('Plan 1', 'cliente.planes.0', 'l-plan')}${select('Plan 2', 'cliente.planes.1', 'l-plan')}${select('Plan 3', 'cliente.planes.2', 'l-plan')}</div><p class="note">Las edades se calculan a la fecha de corte. <button class="btn" id="today">Usar fecha de hoy</button></p>`)}
+    ${Object.entries(S.lists || SEED.lists).map(([k, v]) => `<datalist id="l-${k}">${v.map(x => `<option value="${esc(x)}">`).join('')}</datalist>`).join('')}`],
+  ['PyG', () => `<h1>PyG propuesto</h1><p class="sub">Las casillas sombreadas son editables. Porcentajes en %, valores en pesos.</p>${card('Supuestos', `<div class="fields">${field('Tasa vida (por mil)', 'pyg.tasa', 'n')}${field('Loss ratio objetivo salud (%)', 'lr', 'p')}${field('Factor siniestros salud (PyG)', 'inflSin', 'n')}${field('EF faltante para IBNR vida (%)', 'ef', 'p')}</div>`)}${card('Resultado', live('pyg') + `<p class="note">Como en el Excel: el IBNR unificado toma solo el de vida y la comisión y PyP unificados se digitan aparte.</p>`)}${card('Notas', `<textarea data-p="notas" data-k="t" rows="8" aria-label="Notas">${esc(S.notas)}</textarea>`)}`],
+  ['Grupo vida', () => `<h1>Grupo asegurado vida</h1><p class="sub">Calculado desde la base de asegurados.</p><div class="card">${live('vida')}</div>${gridBox('vida', 'Base asegurados vida')}`],
+  ['Grupo salud', () => `<h1>Grupo asegurado salud</h1><p class="sub">Primas por rango etario y loss ratio.</p>${card('Tarifas', `<div class="fields">${field('Plan medio: tarifa base 0-14', 'prima.medioBase', 'n')}${field('Descuento sobre base (%)', 'prima.medioDesc', 'p')}${field('Factor 15-29 sobre 0-14', 'prima.fm.0', 'n')}${field('Factor 30-44 sobre 15-29', 'prima.fm.1', 'n')}${field('Factor 45-59 sobre 30-44', 'prima.fm.2', 'n')}${field('Tarifa base 60+', 'prima.mayorBase', 'n')}${field('Factor 60+', 'prima.mayorFactor', 'n')}${field('Alto 0-14 sobre medio 0-14', 'prima.fa.0', 'n')}${field('Alto 15-29 sobre 0-14', 'prima.fa.1', 'n')}${field('Alto 30-44 sobre 15-29', 'prima.fa.2', 'n')}${field('Alto 45-59 sobre 30-44', 'prima.fa.3', 'n')}${field('Alto 60-74 sobre medio 75-89', 'prima.fa.4', 'n')}</div>`)}<div class="card">${live('salud')}</div>${card('Concentración por plan y rango', live('saludPivot'))}${gridBox('salud', 'Base salud')}`],
+  ['Siniestralidad salud', () => `<h1>Siniestralidad salud</h1><p class="sub">Periodo <span style="display:inline-block;width:240px">${inp('periodo', 't', '', 'Periodo')}</span> · usuarios para frecuencia <span style="display:inline-block;width:100px">${inp('usuariosSin', 'n', '', 'Usuarios')}</span></p>${live('sinSalud')}${gridBox('garantia', 'Por garantía agrupada')}${['subgarantia', 'beneficiario', 'diagnostico'].map((k, i) => { const t = ['Por subgarantía', 'Por beneficiario del pago', 'Por diagnóstico'][i]; return card(t + ' · top 7', live(k)) + gridBox(k, t + ' · tabla'); }).join('')}${gridBox('casos', 'Casos de mayor costo')}`],
+  ['Siniestralidad vida', () => `<h1>Siniestralidad vida</h1><p class="sub">Siniestros agrupados por vigencia.</p><div class="card"><div class="tools" id="years"></div></div>${live('sinVida')}${gridBox('sv', 'Base de siniestros vida')}`],
+];
+
+function paint() {
+  R = compute(S);
+  document.querySelectorAll('[data-live]').forEach(box => {
+    const a = document.activeElement, keep = box.contains(a) ? a : null;
+    const pos = keep?.selectionStart;
+    box.innerHTML = LIVE[box.dataset.live]();
+    // conserva el input que se está escribiendo
+    if (keep) { box.querySelector(`[data-p="${keep.dataset.p}"]`).replaceWith(keep); keep.focus({ preventScroll: true }); keep.setSelectionRange(pos, pos); }
+  });
+  cells();
+  $('#side-client').textContent = S.cliente.nombre;
+}
+function years() {
+  const ys = [...new Set(S.sv.map(r => r.fecha.slice(0, 4)).filter(Boolean))].sort();
+  $('#years').innerHTML = '<b>Años visibles en las tablas:</b>' + ys.map(y => `<button class="btn ${S.hideYears.includes(y) ? '' : 'p'}" data-year="${y}" aria-pressed="${!S.hideYears.includes(y)}">${y}</button>`).join('');
+}
+let current = 0;
+function show(i) {
+  current = i;
+  document.querySelectorAll('section').forEach((s, j) => s.classList.toggle('on', i === j));
+  document.querySelectorAll('#nav button').forEach((b, j) => b.toggleAttribute('aria-current', i === j));
+  scrollTo(0, 0);
+}
+function build() {
+  $('#main').innerHTML = SECTIONS.map((s, i) => `<section id="s${i}">${s[1]()}</section>`).join('');
+  $('#nav').innerHTML = SECTIONS.map((s, i) => `<button data-nav="${i}">${s[0]}</button>`).join('');
+  R = compute(S);
+  Object.keys(GRIDS).forEach(drawGrid);
+  years(); paint(); show(current);
+}
+let timer;
+const status = m => $('#status').textContent = m;
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); status('Cambios guardados'); }
+  catch { status('No se pudo guardar en el navegador: use «Guardar copia»'); }
+}
+function changed() { paint(); clearTimeout(timer); timer = setTimeout(persist, 300); }
+addEventListener('pagehide', persist);
+
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.q) { view[t.dataset.q] = { q: t.value, page: 0 }; drawGrid(t.dataset.q); return; }
+  if (!t.dataset.p) return;
+  const v = parse(t.value, t.dataset.k);
+  t.setAttribute('aria-invalid', v === null);
+  t.style.borderColor = v === null ? 'var(--acc2)' : '';
+  if (v === null) return;
+  set(t.dataset.p, v);
+  changed();
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.nav) show(+d.nav);
+  else if (d.add) {
+    const g = GRIDS[d.add];
+    get(g.path).push(Object.fromEntries(g.cols.filter(c => c[0][0] !== '_').map(c => [c[0], c[2] === 'n' || c[2] === 'p' ? 0 : ''])));
+    view[d.add] = { q: '', page: 1e9 }; $(`[data-q="${d.add}"]`).value = ''; drawGrid(d.add); changed();
+  } else if (d.del) {
+    if (!confirm('¿Eliminar esta fila?')) return;
+    get(GRIDS[d.del].path).splice(+d.i, 1); drawGrid(d.del); changed();
+  } else if (d.page) { view[d.page].page = Math.max(0, view[d.page].page + +d.d); drawGrid(d.page); }
+  else if (d.year) { S.hideYears = S.hideYears.includes(d.year) ? S.hideYears.filter(y => y !== d.year) : [...S.hideYears, d.year]; years(); changed(); }
+  else if (b.id === 'today') { S.corte = new Date().toLocaleDateString('sv'); build(); persist(); }
+});
+
+function download(name, text) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  a.download = name; a.click(); URL.revokeObjectURL(a.href);
+}
+$('#save').onclick = () => download('analisis-vida-salud.json', JSON.stringify(S));
+$('#load').onclick = () => $('#file').click();
+$('#file').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  const before = S;
+  try {
+    const j = JSON.parse(await f.text());
+    if (!Object.keys(SEED.state).every(k => k in j)) throw 0;
+    S = j; build(); persist();
+  } catch { S = before; build(); alert('Ese archivo no es una copia válida de este dashboard.'); }
+};
+$('#reset').onclick = () => { if (confirm('Se borrarán los datos cargados en este navegador. ¿Continuar?')) { S = clone(SEED.state); build(); persist(); } };
+$('#pdf').onclick = () => print();
+$('#xlsx').onclick = () => {
+  if (!window.XLSX) return alert('La librería de Excel no cargó. Revise su conexión a internet y recargue la página.');
+  const wb = XLSX.utils.book_new();
+  const sheet = (name, rows) => {
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    for (const [ref, c] of Object.entries(ws)) if (ref[0] !== '!' && c.t === 'n') c.z = Math.abs(c.v) < 10 && !Number.isInteger(c.v) ? '0.00%' : '#,##0';
+    ws['!cols'] = Array.from({ length: Math.max(...rows.map(r => r.length)) }, (_, i) => ({ wch: i ? 22 : 34 }));
+    XLSX.utils.book_append_sheet(wb, ws, name);
+  };
+  const c = S.cliente, { v, s, u } = R.pyg;
+  const dec = x => ({ t: 'n', v: x, z: '#,##0.00' });
+  sheet('Grupo asegurado', [['Nombre cliente', c.nombre], ['NIT cliente', String(c.nit)], ['Compañía actual', c.compania], ['Actividad económica', c.actividad], ['Intermediario', c.intermediario], ['Vigencia', c.vigencia], ['Tipo de negocio', c.negocio], ['Técnico delegado', c.tecnico], ['Nº planes', c.nPlanes], ...c.planes.map((p, i) => ['Plan ' + (i + 1), p]), ['Fecha corte edades', S.corte], [],
+    ['Rango etario VIDA', 'Asegurados', '% usuarios', '% como en Excel', 'Total valor asegurado', 'Promedio', 'Máximo'], ...[...R.vida, R.vidaT].map(r => [r.label, r.n, r.pct, r.pctEdad, r.total, r.prom, r.max]), [],
+    ['Rango etario SALUD', 'Asegurados', 'Participación', 'Prima mensual', 'Prima anual grupo', '% como en Excel'], ...R.planes.flatMap(p => [[p.name, p.n, p.pct, '', p.anual, p.pctEdad], ...p.rows.map(r => [r.label, r.n, r.pct, r.mensual, r.anual, r.pctEdad])]), ['Total', R.saludN, 1, '', R.primaSalud], [],
+    ['Loss ratio objetivo', S.lr], ['Siniestros pagados', R.lr.sin], ['Prima requerida', R.lr.req], ['Prima requerida usuario año', R.lr.reqUsr], ['Prima propuesta usuario año', R.lr.primaUsr], ['Prima vs. siniestros', R.lr.delta]]);
+  const line = (l, k, kp) => [l, kp ? v[kp] ?? '' : '', v[k] ?? '', kp ? s[kp] ?? '' : '', s[k] ?? '', kp ? u[kp] ?? '' : '', u[k] ?? ''];
+  sheet('PyG', [['Dato', 'Vida %', 'Vida valores', 'Salud %', 'Salud valores', 'Unificado %', 'Unificado valores'], line('Valor asegurado total', 'va'), line('Número de usuarios', 'usr'), line('Primas 12 meses', 'primas'), line('Siniestros 12 meses', 'sin'), line('Gastos admón.', 'adm', 'admP'), line('IBNR', 'ibnr', 'ibnrP'), line('Comisión', 'com', 'comP'), line('Charlas PyP', 'pyp', 'pypP'), line('Total gastos', 'gas', 'gasP'), line('Total siniestralidad', 'tsin', 'tsinP'), ['Índice combinado', v.ic, '', s.ic, '', '', u.ic], line('Resultado', 'res'), [], ['Tasa vida por mil', dec(num(S.pyg.tasa))], [], ...S.notas.split('\n').map(x => [x])]);
+  const dump = (name, id) => sheet(name, [GRIDS[id].cols.map(x => x[1]), ...get(GRIDS[id].path).map(r => GRIDS[id].cols.map(([k]) => k === '_edad' ? age(r.nac, S.corte) : k === '_part' ? div(num(r.pagado), sum(get(GRIDS[id].path), x => x.pagado)) : r[k]))]);
+  sheet('Vigencias vida', [['Vigencia', 'Valor pagado'], ...R.vig.map(x => [x.label, x.v]), ['Total', R.vigTotal], ['IBNR', R.ibnr], ['Promedio', R.promVig]]);
+  sheet('Frecuencia salud', [['Periodo', S.periodo], ['Usuarios', S.usuariosSin], [], ['Garantía', 'Nº siniestros', 'Frecuencia'], ...S.sin.garantia.map(r => [r.nombre, r.n, dec(div(num(r.n), num(S.usuariosSin)))])]);
+  dump('Sin. salud garantía', 'garantia'); dump('Sin. salud subgarantía', 'subgarantia'); dump('Sin. salud beneficiario', 'beneficiario'); dump('Sin. salud diagnóstico', 'diagnostico'); dump('Sin. salud casos', 'casos');
+  dump('SINIESTRALIDAD Vida', 'sv'); dump('BASE SALUD', 'salud'); dump('BASE ASEGURADOS', 'vida');
+  XLSX.writeFile(wb, `Analisis ${c.nombre.replace(/[^\p{L}\p{N} ]/gu, '')}.xlsx`);
+};
+build();
+</script>
+</body>
+</html>
